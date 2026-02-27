@@ -1,0 +1,152 @@
+import abc
+from typing import List
+import numpy as np
+from collections import deque
+
+
+class Graph(abc.ABC):
+
+    def __init__(self, num_vertices: int, directed: bool = False) -> None:
+        self.num_vertices = num_vertices
+        self.directed = directed
+
+    @abc.abstractmethod
+    def add_edge(self, v1: int, v2: int, weight: int = 1) -> None:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def get_adjacent_vertices(self, v: int) -> List[int]:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def get_indegree(self, v: int) -> int:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def get_edge_weight(self, v1: int, v2: int) -> float:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def display(self) -> None:
+        raise NotImplementedError
+
+
+class AdjacencyMatrixGraph(Graph):
+
+    def __init__(self, num_vertices: int, directed: bool = False) -> None:
+        super().__init__(num_vertices, directed)
+        self.matrix = np.zeros((num_vertices, num_vertices))
+
+    def add_edge(self, v1: int, v2: int, weight: int = 1) -> None:
+        if (
+            v1 >= self.num_vertices
+            or v2 >= self.num_vertices
+            or v1 < 0
+            or v2 < 0
+        ):
+            raise ValueError(f"Vertices {v1} and {v2} are out of bounds")
+
+        if weight < 1:
+            raise ValueError("An edge cannot have weight < 1")
+
+        self.matrix[v1][v2] = weight
+
+        if not self.directed:
+            self.matrix[v2][v1] = weight
+
+    def get_adjacent_vertices(self, v: int) -> List[int]:
+        if v < 0 or v >= self.num_vertices:
+            raise ValueError(f"Cannot access vertex {v}")
+
+        adjacent_vertices: List[int] = []
+
+        for i in range(self.num_vertices):
+            if self.matrix[v][i] > 0:
+                adjacent_vertices.append(i)
+
+        return adjacent_vertices
+
+    def get_indegree(self, v: int) -> int:
+        if v < 0 or v >= self.num_vertices:
+            raise ValueError(f"Cannot access vertex {v}")
+
+        indegree = 0
+
+        for i in range(self.num_vertices):
+            if self.matrix[i][v] > 0:
+                indegree += 1
+
+        return indegree
+
+    def get_edge_weight(self, v1: int, v2: int) -> float:
+        return self.matrix[v1][v2]
+
+    def display(self) -> None:
+        for i in range(self.num_vertices):
+            for v in self.get_adjacent_vertices(i):
+                print(f"{i} --> {v} (weight: {self.matrix[i][v]})")
+
+
+def bfs(graph: Graph, start_vertex: int):
+    visited = [False] * graph.num_vertices
+    traversal_order = []
+
+    queue = deque()
+    queue.append(start_vertex)
+    visited[start_vertex] = True
+
+    while queue:
+        vertex = queue.popleft()
+        traversal_order.append(vertex)
+
+        for neighbor in graph.get_adjacent_vertices(vertex):
+            if not visited[neighbor]:
+                visited[neighbor] = True
+                queue.append(neighbor)
+
+    return traversal_order
+
+
+def dfs(graph: Graph, start_vertex: int):
+    visited = [False] * graph.num_vertices
+    traversal_order = []
+
+    def dfs_recursive(vertex: int):
+        visited[vertex] = True
+        traversal_order.append(vertex)
+
+        for neighbor in graph.get_adjacent_vertices(vertex):
+            if not visited[neighbor]:
+                dfs_recursive(neighbor)
+
+    dfs_recursive(start_vertex)
+
+    return traversal_order
+
+
+if __name__ == "__main__":
+
+    num_vertices = int(input("Enter number of vertices: "))
+    directed_input = input("Is the graph directed? (yes/no): ").strip().lower()
+    directed = True if directed_input == "yes" else False
+
+    g = AdjacencyMatrixGraph(num_vertices, directed)
+
+    num_edges = int(input("Enter number of edges: "))
+
+    print("Enter edges (format: vertex1 vertex2 weight)")
+
+    for _ in range(num_edges):
+        v1, v2, weight = map(int, input().split())
+        g.add_edge(v1, v2, weight)
+
+    print("\nGraph edges:")
+    g.display()
+
+    start_vertex = int(input("\nEnter start vertex for traversal: "))
+
+    print("\nBFS Traversal:")
+    print(bfs(g, start_vertex))
+
+    print("\nDFS Traversal:")
+    print(dfs(g, start_vertex))
